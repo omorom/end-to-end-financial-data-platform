@@ -1,0 +1,6 @@
+name,age
+Suda Ying,21
+Krit Chai,24
+Mali Kanya,20
+Sompong Mee,22
+Anan Dee,23

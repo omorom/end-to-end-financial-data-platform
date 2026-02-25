@@ -1,0 +1,83 @@
+services:
+  db:
+    container_name: project_postgres
+    image: postgres:16
+    ports:
+      - 5001:5432
+    environment:
+      POSTGRES_USER: db_user
+      POSTGRES_PASSWORD: db_password
+      POSTGRES_DB: db
+      TZ: Asia/Bangkok
+    volumes:
+      - ./postgres/data:/var/lib/postgresql/data
+      - ./postgres/airflow_init.sql:/docker-entrypoint-initdb.d/airflow_init.sql
+    networks:
+      - my-networks
+
+  af:
+    container_name: project_airflow
+    image: apache/airflow:latest
+    ports:
+      - 8008:8080
+    environment:
+      AIRFLOW_DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://db_user:db_password@db:5432/db
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./data/input:/opt/airflow/data/input
+      - ./data/output:/opt/airflow/data/output
+    depends_on:
+      - db
+    networks:
+      - my-networks
+    command: >
+      bash -c "sleep 10 && airflow db migrate && airflow standalone"
+
+  nifi:
+    image: apache/nifi:latest
+    container_name: project_nifi
+    restart: unless-stopped
+    ports:
+      - "8443:8443"
+    environment:
+      NIFI_WEB_HTTPS_PORT: 8443
+      NIFI_SENSITIVE_PROPS_KEY: "admin_password"
+      SINGLE_USER_CREDENTIALS_USERNAME: admin
+      SINGLE_USER_CREDENTIALS_PASSWORD: admin_password
+    volumes:
+      - ./data:/opt/nifi/nifi-data
+      - ./jdbc:/opt/nifi/nifi-current/lib/jdbc
+    depends_on:
+      - db
+    networks:
+      - my-networks
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: poject_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: test@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    networks:
+      - my-networks
+  
+  flask_app:
+    container_name: project_flask
+    build: ./flask_app
+    ports:
+      - "5000:5000"
+    depends_on:
+      - db
+    networks:
+      - my-networks
+
+networks:
+  my-networks:
+    driver: bridge
