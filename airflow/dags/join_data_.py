@@ -6,13 +6,54 @@ from datetime import datetime
 @dag(start_date=datetime(2026,1,1), schedule=None, catchup=False, tags=["etl"])
 def join_data():
 
+    # =========================
+    # 1. CREATE TABLE (ครั้งแรก)
+    # =========================
     @task
-    def create_enriched():
+    def create_table():
         hook = PostgresHook(postgres_conn_id="postgres")
         hook.run("""
-        DROP TABLE IF EXISTS staging.transactions_enriched;
+        CREATE TABLE IF NOT EXISTS staging.transactions_enriched (
+            transactionid TEXT,
+            transaction_date TIMESTAMP,
+            transactionamount NUMERIC,
+            transactionchannel TEXT,
 
-        CREATE TABLE staging.transactions_enriched AS
+            customerid TEXT,
+            fullname TEXT,
+            gender TEXT,
+            region TEXT,
+
+            productname TEXT,
+            productsubcategoryname TEXT,
+            productcategoryname TEXT
+        );
+        """)
+
+    # =========================
+    # 2. CHECK SOURCE DATA
+    # =========================
+    @task
+    def check_source():
+        hook = PostgresHook(postgres_conn_id="postgres")
+
+        result = hook.get_first("""
+            SELECT COUNT(*) FROM staging.transactions_clean
+        """)
+
+        if result[0] == 0:
+            raise ValueError("No data in transactions_clean")
+
+    # =========================
+    # 3. LOAD ENRICHED DATA
+    # =========================
+    @task
+    def load_enriched():
+        hook = PostgresHook(postgres_conn_id="postgres")
+        hook.run("""
+        TRUNCATE TABLE staging.transactions_enriched;
+
+        INSERT INTO staging.transactions_enriched
         SELECT
             t.transactionid,
             t.transaction_date,
@@ -46,7 +87,14 @@ def join_data():
             ON ps.productcategoryid = pc.productcategoryid;
         """)
 
-    create_enriched()
+    # =========================
+    # FLOW
+    # =========================
+    start = create_table()
+    check = check_source()
+    load = load_enriched()
+
+    start >> check >> load
 
 
 join_data()

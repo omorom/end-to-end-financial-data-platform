@@ -1,0 +1,45 @@
+<div class="dashboard">
+
+  <div class="header">
+    <h2>Overview</h2>
+    <select id="rangeFilter">
+      <option value="12">12 เดือน</option>
+      <option value="6">6 เดือน</option>
+    </select>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpi-grid">
+    <div class="kpi"><span>รายได้รวม</span><h2>฿{{ kpi[0] }}</h2></div>
+    <div class="kpi"><span>คำสั่งซื้อ</span><h2>{{ kpi[1] }}</h2></div>
+    <div class="kpi"><span>ลูกค้า</span><h2>{{ kpi[3] }}</h2></div>
+    <div class="kpi"><span>AOV</span><h2>฿{{ kpi[2] }}</h2></div>
+    <div class="kpi"><span>ARPU</span><h2>฿{{ kpi[4] }}</h2></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="grid">
+    <div class="card">
+      <h3>แนวโน้มรายได้</h3>
+      <canvas id="revenueChart"></canvas>
+    </div>
+
+    <div class="card">
+      <h3>สัดส่วนหมวดสินค้า</h3>
+      <canvas id="categoryChart"></canvas>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Top Product</h3>
+      <canvas id="topProduct"></canvas>
+    </div>
+
+    <div class="card">
+      <h3>Refund Rate</h3>
+      <canvas id="refundChart"></canvas>
+    </div>
+  </div>
+
+</div>
