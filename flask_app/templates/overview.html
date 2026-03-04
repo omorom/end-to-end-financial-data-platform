@@ -1,45 +1,58 @@
-<div class="dashboard">
+{% extends "layout.html" %}
+{% block content %}
 
-  <div class="header">
-    <h2>Overview</h2>
-    <select id="rangeFilter">
-      <option value="12">12 เดือน</option>
-      <option value="6">6 เดือน</option>
-    </select>
-  </div>
+<h2>📊 Revenue & Profitability Analysis</h2>
 
-  <!-- KPI -->
-  <div class="kpi-grid">
-    <div class="kpi"><span>รายได้รวม</span><h2>฿{{ kpi[0] }}</h2></div>
-    <div class="kpi"><span>คำสั่งซื้อ</span><h2>{{ kpi[1] }}</h2></div>
-    <div class="kpi"><span>ลูกค้า</span><h2>{{ kpi[3] }}</h2></div>
-    <div class="kpi"><span>AOV</span><h2>฿{{ kpi[2] }}</h2></div>
-    <div class="kpi"><span>ARPU</span><h2>฿{{ kpi[4] }}</h2></div>
-  </div>
+<!-- KPI 2x3 -->
+<div class="kpi-grid">
+  <div class="kpi"><span>Total Revenue</span><h2>฿{{ kpi[0]|round(0) }}</h2></div>
+  <div class="kpi"><span>Net Revenue</span><h2>฿{{ kpi[1]|round(0) }}</h2></div>
+  <div class="kpi"><span>Transactions</span><h2>{{ kpi[2] }}</h2></div>
 
-  <!-- Charts -->
-  <div class="grid">
-    <div class="card">
-      <h3>แนวโน้มรายได้</h3>
-      <canvas id="revenueChart"></canvas>
-    </div>
-
-    <div class="card">
-      <h3>สัดส่วนหมวดสินค้า</h3>
-      <canvas id="categoryChart"></canvas>
-    </div>
-  </div>
-
-  <div class="grid">
-    <div class="card">
-      <h3>Top Product</h3>
-      <canvas id="topProduct"></canvas>
-    </div>
-
-    <div class="card">
-      <h3>Refund Rate</h3>
-      <canvas id="refundChart"></canvas>
-    </div>
-  </div>
-
+  <div class="kpi"><span>Total Refund</span><h2>฿{{ kpi[3]|round(0) }}</h2></div>
+  <div class="kpi"><span>Refund Rate</span><h2>{{ (kpi[4]*100)|round(2) }}%</h2></div>
+  <div class="kpi"><span>AOV</span><h2>฿{{ kpi[5]|round(0) }}</h2></div>
 </div>
+
+<!-- CHART -->
+<div class="grid">
+  <div class="card">
+    <h3>Revenue vs Net Revenue</h3>
+    <canvas id="revNet"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>Refund Rate Trend</h3>
+    <canvas id="refund"></canvas>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>Revenue Growth %</h3>
+    <canvas id="growth"></canvas>
+  </div>
+
+  <div class="card">
+    <h3>Transactions vs Revenue</h3>
+    <canvas id="combo"></canvas>
+  </div>
+</div>
+
+<!-- INSIGHT -->
+<div class="card">
+  <h3>💡 Insight</h3>
+  <ul>
+    <li>บางเดือน revenue สูงแต่ net ต่ำ → refund สูงผิดปกติ</li>
+    <li>การเติบโตผันผวน แสดงถึงความไม่เสถียรของธุรกิจ</li>
+    <li>จำนวนธุรกรรมไม่ได้แปลว่ากำไรสูงเสมอ</li>
+  </ul>
+</div>
+
+<script>
+const sales = {{ sales | tojson }};
+</script>
+
+<script src="/static/js/overview.js"></script>
+
+{% endblock %}

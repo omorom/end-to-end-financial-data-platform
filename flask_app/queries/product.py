@@ -1,33 +1,37 @@
-import pandas as pd
+from flask import Blueprint, render_template
+from db import get_connection
 
-def get_kpi(conn):
-    return pd.read_sql("""
-        SELECT
-            COUNT(*) AS total_products,
-            SUM(net_revenue) AS total_revenue,
-            AVG(refund_rate) AS avg_refund
-        FROM mart.product_performance
-    """, conn)
+product_bp = Blueprint("product", __name__)
 
-def get_top(conn):
-    return pd.read_sql("""
-        SELECT productname, net_revenue
-        FROM mart.product_performance
-        ORDER BY net_revenue DESC
-        LIMIT 10
-    """, conn)
+@product_bp.route("/products")
+def products():
+    conn = get_connection()
+    cur = conn.cursor()
 
-def get_refund(conn):
-    return pd.read_sql("""
-        SELECT productname, refund_rate
+    # main table
+    cur.execute("""
+        SELECT productname,
+               productcategoryname,
+               total_transactions,
+               net_revenue,
+               refund_rate
         FROM mart.product_performance
-        ORDER BY refund_rate DESC
-        LIMIT 10
-    """, conn)
+    """)
+    product = cur.fetchall()
 
-def get_category(conn):
-    return pd.read_sql("""
-        SELECT productcategoryname, SUM(net_revenue) AS revenue
+    # KPI
+    cur.execute("""
+        SELECT 
+            MAX(net_revenue),
+            MAX(refund_rate),
+            AVG(net_revenue),
+            AVG(refund_rate)
         FROM mart.product_performance
-        GROUP BY productcategoryname
-    """, conn)
+    """)
+    kpi = cur.fetchone()
+
+    return render_template(
+        "product.html",
+        product=product,
+        kpi=kpi
+    )

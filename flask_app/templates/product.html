@@ -1,43 +1,53 @@
 {% extends "layout.html" %}
 {% block content %}
 
+<h2>📦 Product Performance & Risk</h2>
+
+<!-- KPI -->
 <div class="kpi-grid">
   <div class="kpi">
-    <h4>Total Products</h4>
-    <h2>{{ kpi.total_products }}</h2>
+    <span>Top Net Revenue</span>
+    <h2>฿{{ kpi[0]|round(0) }}</h2>
   </div>
 
   <div class="kpi">
-    <h4>Total Revenue</h4>
-    <h2>฿{{ "{:,.0f}".format(kpi.total_revenue) }}</h2>
+    <span>Highest Refund Rate</span>
+    <h2>{{ (kpi[1]*100)|round(2) }}%</h2>
   </div>
 
   <div class="kpi">
-    <h4>Avg Refund</h4>
-    <h2>{{ kpi.avg_refund }}%</h2>
+    <span>Avg Net Revenue</span>
+    <h2>฿{{ kpi[2]|round(0) }}</h2>
+  </div>
+
+  <div class="kpi">
+    <span>Avg Refund Rate</span>
+    <h2>{{ (kpi[3]*100)|round(2) }}%</h2>
   </div>
 </div>
 
-<div class="grid">
-  <div class="card">
-    <canvas id="topChart"></canvas>
-  </div>
-
-  <div class="card">
-    <canvas id="refundChart"></canvas>
-  </div>
-</div>
-
+<!-- Top Products -->
 <div class="card">
-  <canvas id="categoryChart"></canvas>
+  <h3>Top 10 Products (Net Revenue)</h3>
+  <canvas id="topProducts"></canvas>
+</div>
+
+<!-- Refund -->
+<div class="card">
+  <h3>Refund Rate by Product</h3>
+  <canvas id="refundProducts"></canvas>
+</div>
+
+<!-- Scatter -->
+<div class="card">
+  <h3>Performance Matrix</h3>
+  <canvas id="scatter"></canvas>
 </div>
 
 <script>
-const top = {{ top | tojson }};
-const refund = {{ refund | tojson }};
-const category = {{ category | tojson }};
+const product = {{ product|tojson }};
 </script>
 
-<script src="{{ url_for('static', filename='js/product.js') }}"></script>
+<script src="/static/js/product.js"></script>
 
 {% endblock %}

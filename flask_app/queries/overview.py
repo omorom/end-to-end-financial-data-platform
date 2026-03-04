@@ -8,44 +8,43 @@ def overview():
     conn = get_connection()
     cur = conn.cursor()
 
+    # ======================
+    # 1. TIME SERIES (ใช้กับ chart)
+    # ======================
     cur.execute("""
-        SELECT month_date, revenue, refund, net_revenue
+        SELECT 
+            month_date,
+            COALESCE(revenue,0),
+            COALESCE(refund,0),
+            COALESCE(net_revenue,0),
+            COALESCE(total_transactions,0),
+            COALESCE(revenue_growth_pct,0)
         FROM mart.sales_monthly
         ORDER BY month_date
     """)
     sales = cur.fetchall()
 
+    # ======================
+    # 2. KPI (aggregate)
+    # ======================
     cur.execute("""
-        SELECT productcategoryname, SUM(net_revenue)
-        FROM mart.sales_summary
-        GROUP BY 1
+        SELECT 
+            COALESCE(SUM(revenue),0),
+            COALESCE(SUM(net_revenue),0),
+            COALESCE(SUM(total_transactions),0),
+            COALESCE(SUM(refund),0),
+            COALESCE(SUM(refund)/NULLIF(SUM(revenue),0),0),
+            COALESCE(AVG(net_revenue),0)
+        FROM mart.sales_monthly
     """)
-    category = cur.fetchall()
-
-    cur.execute("""
-        SELECT productname, net_revenue
-        FROM mart.product_performance
-        ORDER BY net_revenue DESC
-        LIMIT 5
-    """)
-    top_product = cur.fetchall()
-
-    cur.execute("""
-        SELECT productname, refund_rate
-        FROM mart.product_performance
-        ORDER BY refund_rate DESC
-        LIMIT 5
-    """)
-    refund = cur.fetchall()
-
-    cur.execute("SELECT * FROM mart.kpi_summary")
     kpi = cur.fetchone()
+
+    # กัน edge case (ไม่มี data เลย)
+    if not kpi:
+        kpi = (0,0,0,0,0,0)
 
     return render_template(
         "overview.html",
         sales=sales,
-        category=category,
-        top_product=top_product,
-        refund=refund,
         kpi=kpi
     )

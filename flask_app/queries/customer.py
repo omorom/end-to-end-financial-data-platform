@@ -1,24 +1,53 @@
-import pandas as pd
+from flask import Blueprint, render_template
+from db import get_connection
 
-def get_kpi(conn):
-    return pd.read_sql("""
-        SELECT
-            COUNT(*) AS total_customers,
-            AVG(total_spent) AS avg_spent,
-            AVG(total_transactions) AS avg_txn
+customer_bp = Blueprint("customer", __name__)
+
+@customer_bp.route("/customers")
+def customers():
+    conn = get_connection()
+    cur = conn.cursor()
+
+    # KPI
+    cur.execute("""
+        SELECT 
+            COUNT(DISTINCT customerid),
+            AVG(avg_order_value)
         FROM mart.customer_summary
-    """, conn)
+    """)
+    kpi = cur.fetchone()
 
-def get_segment(conn):
-    return pd.read_sql("""
-        SELECT customer_segment, COUNT(*) AS total
+    # Region revenue + refund
+    cur.execute("""
+        SELECT region,
+               SUM(revenue),
+               SUM(net_revenue),
+               SUM(refund)
+        FROM mart.sales_summary
+        GROUP BY 1
+    """)
+    region = cur.fetchall()
+
+    # Channel
+    cur.execute("""
+        SELECT region, transactionchannel, SUM(net_revenue)
+        FROM mart.sales_summary
+        GROUP BY 1,2
+    """)
+    heatmap = cur.fetchall()
+
+    # Segment
+    cur.execute("""
+        SELECT customer_segment, COUNT(*)
         FROM mart.customer_summary
-        GROUP BY customer_segment
-    """, conn)
+        GROUP BY 1
+    """)
+    segment = cur.fetchall()
 
-def get_growth(conn):
-    return pd.read_sql("""
-        SELECT month_date, total_customers
-        FROM mart.customer_monthly
-        ORDER BY month_date
-    """, conn)
+    return render_template(
+        "customer.html",
+        kpi=kpi,
+        region=region,
+        heatmap=heatmap,
+        segment=segment
+    )

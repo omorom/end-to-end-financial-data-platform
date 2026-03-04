@@ -1,72 +1,47 @@
-const COLORS = {
-  primary: "#3B82F6",
-  green: "#10B981",
-  orange: "#F59E0B",
-  red: "#EF4444",
-  purple: "#8B5CF6"
-};
+const labels = sales.map(x => x[0]);
 
-function formatMonth(d) {
-  return new Date(d).toLocaleDateString("th-TH", { month: "short" });
-}
-
-// Revenue (gradient)
-const ctx = document.getElementById("revenueChart").getContext("2d");
-const gradient = ctx.createLinearGradient(0,0,0,300);
-gradient.addColorStop(0,"rgba(59,130,246,0.3)");
-gradient.addColorStop(1,"rgba(59,130,246,0)");
-
-new Chart(ctx, {
+// Revenue vs Net
+new Chart(document.getElementById("revNet"), {
   type: "line",
   data: {
-    labels: sales.map(x => formatMonth(x[0])),
-    datasets: [{
-      data: sales.map(x => x[3]),
-      borderColor: COLORS.primary,
-      backgroundColor: gradient,
-      fill: true,
-      tension: 0.4
-    }]
+    labels,
+    datasets: [
+      { label: "Revenue", data: sales.map(x=>x[1]), borderColor:"#3B82F6" },
+      { label: "Net", data: sales.map(x=>x[3]), borderColor:"#10B981" }
+    ]
   }
 });
 
-// Category
-new Chart(document.getElementById("categoryChart"), {
-  type: "doughnut",
+// Refund rate
+new Chart(document.getElementById("refund"), {
+  type: "line",
   data: {
-    labels: category.map(x => x[0]),
-    datasets: [{
-      data: category.map(x => x[1]),
-      backgroundColor: [
-        COLORS.primary,
-        COLORS.green,
-        COLORS.orange,
-        COLORS.purple
-      ]
-    }]
+    labels,
+    datasets: [
+      { label: "Refund", data: sales.map(x=>x[2]), borderColor:"#EF4444" }
+    ]
   }
 });
 
-// Top Product
-new Chart(document.getElementById("topProduct"), {
+// Growth
+new Chart(document.getElementById("growth"), {
   type: "bar",
   data: {
-    labels: top_product.map(x => x[0]),
+    labels,
     datasets: [{
-      data: top_product.map(x => x[1]),
-      backgroundColor: COLORS.primary
+      data: sales.map(x=>x[5]),
+      backgroundColor: sales.map(x=> x[5]<0 ? "#EF4444" : "#10B981")
     }]
   }
 });
 
-// Refund
-new Chart(document.getElementById("refundChart"), {
-  type: "bar",
+// Combo
+new Chart(document.getElementById("combo"), {
   data: {
-    labels: refund.map(x => x[0]),
-    datasets: [{
-      data: refund.map(x => x[1]),
-      backgroundColor: COLORS.red
-    }]
+    labels,
+    datasets: [
+      { type:"bar", label:"Transactions", data:sales.map(x=>x[4]) },
+      { type:"line", label:"Revenue", data:sales.map(x=>x[1]) }
+    ]
   }
 });
