@@ -4,7 +4,7 @@ from datetime import datetime
 
 
 @dag(
-    start_date=datetime(2026,1,1),
+    start_date=datetime(2026, 1, 1),
     schedule=None,
     catchup=False,
     tags=["mart"]
@@ -17,9 +17,12 @@ def build_mart():
     @task
     def create_schema():
         hook = PostgresHook(postgres_conn_id="postgres")
-        hook.run("""
+
+        sql = """
         CREATE SCHEMA IF NOT EXISTS mart;
-        """)
+        """
+
+        hook.run(sql)
 
     # =========================
     # 2. BUILD OVERVIEW TABLE
@@ -27,8 +30,8 @@ def build_mart():
     @task
     def build_overview():
         hook = PostgresHook(postgres_conn_id="postgres")
-        hook.run("""
 
+        sql = """
         DROP TABLE IF EXISTS mart.overview;
 
         CREATE TABLE mart.overview AS
@@ -37,17 +40,23 @@ def build_mart():
             region,
             productcategoryname,
             transactionchannel,
-            SUM(transactionamount) AS revenue,
-            COUNT(transactionid) AS total_transactions,
-            COUNT(DISTINCT customerid) AS unique_customers
+
+            ROUND(SUM(transactionamount),2) AS revenue,
+            COUNT(*) AS total_transactions,
+            COUNT(DISTINCT customerid) AS unique_customers,
+
+            ROUND(SUM(transactionamount) / NULLIF(COUNT(*),0),2) AS average_order_value
+
         FROM staging.transactions_enriched
+
         GROUP BY
             DATE(transaction_date),
             region,
             productcategoryname,
             transactionchannel;
+        """
 
-        """)
+        hook.run(sql)
 
     # =========================
     # 3. BUILD CUSTOMER TABLE
@@ -55,8 +64,8 @@ def build_mart():
     @task
     def build_customer():
         hook = PostgresHook(postgres_conn_id="postgres")
-        hook.run("""
 
+        sql = """
         DROP TABLE IF EXISTS mart.customer;
 
         CREATE TABLE mart.customer AS
@@ -65,17 +74,24 @@ def build_mart():
             fullname,
             gender,
             region,
-            COUNT(transactionid) AS total_transactions,
-            SUM(transactionamount) AS total_spent,
-            AVG(transactionamount) AS avg_transaction
+
+            COUNT(*) AS total_transactions,
+            ROUND(SUM(transactionamount),2) AS total_spent,
+            ROUND(AVG(transactionamount),2) AS avg_transaction,
+
+            MIN(transaction_date) AS first_purchase,
+            MAX(transaction_date) AS last_purchase
+
         FROM staging.transactions_enriched
+
         GROUP BY
             customerid,
             fullname,
             gender,
             region;
+        """
 
-        """)
+        hook.run(sql)
 
     # =========================
     # 4. BUILD PRODUCT TABLE
@@ -83,8 +99,8 @@ def build_mart():
     @task
     def build_product():
         hook = PostgresHook(postgres_conn_id="postgres")
-        hook.run("""
 
+        sql = """
         DROP TABLE IF EXISTS mart.product;
 
         CREATE TABLE mart.product AS
@@ -92,20 +108,26 @@ def build_mart():
             productname,
             productsubcategoryname,
             productcategoryname,
-            SUM(transactionamount) AS revenue,
-            COUNT(transactionid) AS total_sales
+
+            ROUND(SUM(transactionamount),2) AS revenue,
+            COUNT(*) AS total_sales,
+            ROUND(AVG(transactionamount),2) AS avg_sale
+
         FROM staging.transactions_enriched
+
         GROUP BY
             productname,
             productsubcategoryname,
             productcategoryname;
+        """
 
-        """)
+        hook.run(sql)
 
     # =========================
     # DAG FLOW
     # =========================
     schema = create_schema()
+
     overview = build_overview()
     customer = build_customer()
     product = build_product()
